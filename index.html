@@ -2278,7 +2278,7 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
 
       // 4. Elevated 3D Question Card with Top Bright Accent Strip
       const qBoxY = 280 * S;
-      const qBoxH = 360 * S;
+      const qBoxH = (isLand ? 250 : 360) * S;
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
       ctx.shadowBlur = 32 * S;
@@ -2303,14 +2303,14 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
 
       // Question text (#tag is drawn on canvas, but ignored by voice!)
       ctx.fillStyle = '#020617';
-      ctx.font = `bold ${50 * S}px "Noto Sans Devanagari", sans-serif`;
-      wrapCanvasText(ctx, frameOpts.q.q, SAFE_L + 34 * S, qBoxY + 120 * S, CONTENT_W - 68 * S, 66 * S);
+      ctx.font = `bold ${(isLand ? 44 : 50) * S}px "Noto Sans Devanagari", sans-serif`;
+      wrapCanvasText(ctx, frameOpts.q.q, SAFE_L + 34 * S, qBoxY + (isLand ? 105 : 120) * S, CONTENT_W - 68 * S, (isLand ? 56 : 66) * S);
 
       // 5. Options (Portrait: vertical stack; Landscape: compact 2x2 grid)
       // Keep the existing 9:16 layout unchanged.
-      const optTopY = isLand ? (660 * S) : (680 * S);
-      const optH = isLand ? (130 * S) : (162 * S);
-      const optGap = isLand ? (18 * S) : (22 * S);
+      const optTopY = isLand ? (550 * S) : (680 * S);
+      const optH = isLand ? (100 * S) : (162 * S);
+      const optGap = isLand ? (14 * S) : (22 * S);
       const optW = isLand ? ((CONTENT_W - optGap) / 2) : CONTENT_W;
       const optProg = frameOpts.optProgress || [1, 1, 1, 1];
 
@@ -2393,8 +2393,8 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
       // 5b. Explanation Card when correct answer is revealed
       const expStr = (frameOpts.reveal && frameOpts.q && frameOpts.q.explanation) ? String(frameOpts.q.explanation).trim() : '';
       if (expStr) {
-        const expY = isLand ? (940 * S) : (845 * S);
-        const expH = isLand ? (80 * S) : (310 * S);
+        const expY = isLand ? (790 * S) : (845 * S);
+        const expH = isLand ? (120 * S) : (310 * S);
         ctx.save();
         ctx.fillStyle = '#ECFDF5';
         ctx.beginPath(); ctx.roundRect(SAFE_L, expY, CONTENT_W, expH, 24 * S); ctx.fill();
@@ -2445,7 +2445,7 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
       }
 
       // 6. Bottom Safe Area CTA & Progress Bar
-      const footerY = isLand ? (1028 * S) : (H - 180 * S);
+      const footerY = isLand ? (990 * S) : (H - 180 * S);
       ctx.fillStyle = '#334155';
       ctx.font = `bold ${30 * S}px "Noto Sans Devanagari", sans-serif`;
       ctx.fillText('सही उत्तर कमेंट में बताएं 👇', SAFE_L, footerY);
