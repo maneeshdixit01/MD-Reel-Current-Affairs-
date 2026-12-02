@@ -347,7 +347,8 @@
           <select id="selectWatermarkPreset" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE] rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none cursor-pointer">
             <option value="Current Affairs & GK Quiz (Hindi)" selected>1. Current Affairs &amp; GK Quiz (Hindi)</option>
             <option value="सामान्य ज्ञान और समसामयिकी">2. सामान्य ज्ञान और समसामयिकी</option>
-            <option value="__custom__">3. Other (Type Custom Name)</option>
+            <option value="GK Marathon 50">3. GK Marathon 50</option>
+            <option value="__custom__">4. Other (Type Custom Name)</option>
           </select>
           <input type="text" id="inputCustomWatermark" placeholder="Type custom handle or channel name..." maxlength="60" class="hidden w-full mt-2 bg-[#0E1420] border border-[#FACC15]/60 focus:border-[#FACC15] rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
         </div>
@@ -721,7 +722,7 @@
         <div class="p-3.5 rounded-xl bg-gradient-to-r from-emerald-950/70 via-slate-900 to-cyan-950/70 border border-emerald-500/40 space-y-2.5">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <div class="text-xs font-extrabold text-emerald-300">🎬 Export 9:16 Reel Video (MP4 / WebM)</div>
+              <div class="text-xs font-extrabold text-emerald-300">🎬 Export Video (9:16 Reel / 16:9 YouTube)</div>
               <div id="exportStatusDescription" class="text-[11px] text-slate-300">आवाज़, टाइमर, फ्लोटिंग ऑप्शंस व आउट्रो स्लाइड सहित वीडियो बनाएं</div>
             </div>
             <button type="button" id="btnExportVideoNow" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#071014] font-black text-xs sm:text-sm cursor-pointer shadow-lg">
@@ -2144,7 +2145,7 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
         ctx.restore();
         ctx.textAlign='center'; ctx.textBaseline='middle';
         ctx.fillStyle='#FDE68A'; ctx.font=`900 ${30*S}px sans-serif`;
-        ctx.fillText('MD REEL • CURRENT AFFAIR',W/2,H*0.105);
+        ctx.fillText(getActiveWatermarkText().slice(0, 36), W/2, H*0.105);
         ctx.save(); ctx.translate(W/2,H*0.285); ctx.scale(pulse,pulse);
         ctx.shadowColor='#FB923C'; ctx.shadowBlur=42*S; ctx.fillStyle='#FFFFFF';
         ctx.font=`900 ${154*S}px "Noto Sans Devanagari", sans-serif`; ctx.fillText('रुकिए!',0,0); ctx.restore();
@@ -2190,7 +2191,7 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
         ctx.font = `bold ${50 * S}px "Noto Sans Devanagari", sans-serif`;
         wrapCanvasText(ctx, state.outroText, W / 2, cy + 280 * S, cardW - 120 * S, 70 * S, true);
         ctx.fillStyle = t.watermark; ctx.font = `900 ${28 * S}px sans-serif`;
-        ctx.fillText('MD REEL CURRENT AFFAIR', W / 2, cy + 460 * S);
+        ctx.fillText(getActiveWatermarkText().slice(0, 36), W / 2, cy + 460 * S);
 
         // Buttons
         const btnY = cy + 560 * S;
@@ -2305,14 +2306,16 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
       ctx.font = `bold ${50 * S}px "Noto Sans Devanagari", sans-serif`;
       wrapCanvasText(ctx, frameOpts.q.q, SAFE_L + 34 * S, qBoxY + 120 * S, CONTENT_W - 68 * S, 66 * S);
 
-      // 5. Options (Floating / Static entrance + Green Glow pop on correct answer)
-      const optTopY = 680 * S;
-      const optH = 162 * S;
-      const optGap = 22 * S;
+      // 5. Options (Portrait: vertical stack; Landscape: compact 2x2 grid)
+      // Keep the existing 9:16 layout unchanged.
+      const optTopY = isLand ? (660 * S) : (680 * S);
+      const optH = isLand ? (130 * S) : (162 * S);
+      const optGap = isLand ? (18 * S) : (22 * S);
+      const optW = isLand ? ((CONTENT_W - optGap) / 2) : CONTENT_W;
       const optProg = frameOpts.optProgress || [1, 1, 1, 1];
 
       frameOpts.q.options.forEach((optTxt, idx) => {
-        // During reveal, remove all distractors instead of shrinking/dimming them.
+        // During portrait reveal, remove distractors. Landscape keeps all four options visible.
         if (frameOpts.reveal && !isLand && idx !== frameOpts.q.correctIndex) return;
         const p = optProg[idx] !== undefined ? optProg[idx] : 1;
         if (p <= 0.01) return;
@@ -2321,9 +2324,13 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
         const c1 = 1.70158, c3 = c1 + 1;
         const eased = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
         const yOffset = (1 - eased) * 160 * S;
+
+        const col = isLand ? (idx % 2) : 0;
+        const row = isLand ? Math.floor(idx / 2) : idx;
+        const optX = SAFE_L + col * (optW + optGap);
         const oy = (frameOpts.reveal && !isLand)
           ? (optTopY + yOffset)
-          : (optTopY + idx * (optH + optGap) + yOffset);
+          : (optTopY + row * (optH + optGap) + yOffset);
 
         const isCorrect = frameOpts.reveal && idx === frameOpts.q.correctIndex;
         const isDim = frameOpts.reveal && idx !== frameOpts.q.correctIndex;
@@ -2333,9 +2340,9 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
         if (isCorrect) {
           const pop = Math.max(0, Math.min(1, Number(frameOpts.revealProgress) || 0));
           const scale = 1 + 0.075 * Math.sin(pop * Math.PI / 2);
-          ctx.translate(SAFE_L + CONTENT_W / 2, oy + optH / 2);
+          ctx.translate(optX + optW / 2, oy + optH / 2);
           ctx.scale(scale, scale);
-          ctx.translate(-(SAFE_L + CONTENT_W / 2), -(oy + optH / 2));
+          ctx.translate(-(optX + optW / 2), -(oy + optH / 2));
         }
 
         if (isCorrect) {
@@ -2348,29 +2355,37 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
           ctx.fillStyle = '#FFFFFF';
         }
 
-        ctx.beginPath(); ctx.roundRect(SAFE_L, oy, CONTENT_W, optH, 28 * S); ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(optX, oy, optW, optH, (isLand ? 24 : 28) * S);
+        ctx.fill();
         ctx.strokeStyle = isCorrect ? '#10B981' : '#CBD5E1';
         ctx.lineWidth = isCorrect ? 6 * S : 3 * S;
         ctx.stroke();
 
-        // Badge
+        // Option badge
+        const badgeX = optX + (isLand ? 48 : 64) * S;
+        const badgeR = (isLand ? 29 : 34) * S;
         ctx.fillStyle = isCorrect ? '#059669' : t.accent;
-        ctx.beginPath(); ctx.arc(SAFE_L + 64 * S, oy + optH / 2, 34 * S, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(badgeX, oy + optH / 2, badgeR, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = `bold ${34 * S}px "Poppins", sans-serif`;
+        ctx.font = `bold ${(isLand ? 30 : 34) * S}px "Poppins", sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(isCorrect ? '✓' : LETTERS[idx], SAFE_L + 64 * S, oy + optH / 2 + 2 * S);
+        ctx.fillText(isCorrect ? '✓' : LETTERS[idx], badgeX, oy + optH / 2 + 2 * S);
         ctx.textAlign = 'left';
 
-        // Option Text
+        // Option text
         ctx.fillStyle = isCorrect ? '#064E3B' : '#1E293B';
-        ctx.font = `bold ${42 * S}px "Noto Sans Devanagari", sans-serif`;
+        ctx.font = `bold ${(isLand ? 34 : 42) * S}px "Noto Sans Devanagari", sans-serif`;
         ctx.textBaseline = 'middle';
-        wrapCanvasText(ctx, String(optTxt || ''), SAFE_L + 124 * S, oy + optH / 2 - 22 * S, CONTENT_W - 220 * S, 46 * S);
-        if (isCorrect) {
+        const textX = optX + (isLand ? 90 : 124) * S;
+        const textW = optW - (isLand ? 112 : 220) * S;
+        wrapCanvasText(ctx, String(optTxt || ''), textX, oy + optH / 2 - (isLand ? 18 : 22) * S, textW, (isLand ? 38 : 46) * S);
+
+        // Portrait keeps the full label; landscape uses the green check badge to save space.
+        if (isCorrect && !isLand) {
           ctx.textAlign = 'right'; ctx.fillStyle = '#047857';
           ctx.font = `900 ${24 * S}px "Noto Sans Devanagari", sans-serif`;
-          ctx.fillText('सही उत्तर', SAFE_L + CONTENT_W - 24 * S, oy + optH / 2);
+          ctx.fillText('सही उत्तर', optX + optW - 24 * S, oy + optH / 2);
         }
         ctx.restore();
       });
@@ -2378,17 +2393,17 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
       // 5b. Explanation Card when correct answer is revealed
       const expStr = (frameOpts.reveal && frameOpts.q && frameOpts.q.explanation) ? String(frameOpts.q.explanation).trim() : '';
       if (expStr) {
-        const expY = isLand ? (optTopY + 2 * (optH + optGap) + 12 * S) : (845 * S);
-        const expH = isLand ? (160 * S) : (310 * S);
+        const expY = isLand ? (940 * S) : (845 * S);
+        const expH = isLand ? (80 * S) : (310 * S);
         ctx.save();
         ctx.fillStyle = '#ECFDF5';
         ctx.beginPath(); ctx.roundRect(SAFE_L, expY, CONTENT_W, expH, 24 * S); ctx.fill();
         ctx.strokeStyle = '#10B981'; ctx.lineWidth = 4 * S; ctx.stroke();
         ctx.fillStyle = '#047857';
-        ctx.font = `bold ${24 * S}px "Noto Sans Devanagari", sans-serif`;
-        ctx.fillText('💡 स्पष्टीकरण', SAFE_L + 28 * S, expY + 38 * S);
+        ctx.font = `bold ${(isLand ? 19 : 24) * S}px "Noto Sans Devanagari", sans-serif`;
+        ctx.fillText('💡 स्पष्टीकरण', SAFE_L + 28 * S, expY + (isLand ? 24 : 38) * S);
         ctx.fillStyle = '#064E3B';
-        const expFont = (isLand ? 25 : 29) * S;
+        const expFont = (isLand ? 18 : 29) * S;
         ctx.font = `bold ${expFont}px "Noto Sans Devanagari", sans-serif`;
         if (!isLand) {
           const maxW = CONTENT_W - 56 * S;
@@ -2407,13 +2422,30 @@ Ans: B" class="w-full bg-[#0E1420] border border-[#1E293B] focus:border-[#22D3EE
           if (lines.length > maxLines) shown[maxLines - 1] = shown[maxLines - 1].replace(/[.,;:!?।]*$/, '') + '…';
           shown.forEach((ln, li) => ctx.fillText(ln, SAFE_L + 28 * S, expY + 86 * S + li * 39 * S));
         } else {
-          wrapCanvasText(ctx, expStr, SAFE_L + 28 * S, expY + 86 * S, CONTENT_W - 56 * S, 44 * S);
+          // Two compact landscape lines maximum so the explanation never runs off the 1080px frame.
+          const maxW = CONTENT_W - 56 * S;
+          const words = expStr.split(/\s+/);
+          const lines = [];
+          let line = '';
+          for (const word of words) {
+            const test = line ? `${line} ${word}` : word;
+            if (ctx.measureText(test).width > maxW && line) {
+              lines.push(line);
+              line = word;
+            } else {
+              line = test;
+            }
+          }
+          if (line) lines.push(line);
+          const shown = lines.slice(0, 2);
+          if (lines.length > 2) shown[1] = shown[1].replace(/[.,;:!?।]*$/, '') + '…';
+          shown.forEach((ln, li) => ctx.fillText(ln, SAFE_L + 28 * S, expY + 49 * S + li * 23 * S));
         }
         ctx.restore();
       }
 
       // 6. Bottom Safe Area CTA & Progress Bar
-      const footerY = H - 180 * S;
+      const footerY = isLand ? (1028 * S) : (H - 180 * S);
       ctx.fillStyle = '#334155';
       ctx.font = `bold ${30 * S}px "Noto Sans Devanagari", sans-serif`;
       ctx.fillText('सही उत्तर कमेंट में बताएं 👇', SAFE_L, footerY);
