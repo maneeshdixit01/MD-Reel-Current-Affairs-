@@ -46,6 +46,26 @@ jobs:
             npx cap add android
           fi
 
+      - name: Configure Maven Mirror
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          mirror = "maven { url 'https://maven.aliyun.com/repository/central' }"
+
+          for p in Path("android").rglob("*.gradle"):
+              content = p.read_text()
+
+              if "mavenCentral()" in content:
+                  content = content.replace(
+                      "mavenCentral()",
+                      mirror + "\n        mavenCentral()"
+                  )
+                  p.write_text(content)
+                  print("Maven mirror added:", p)
+
+          PY
+
       - name: Install Native Plugins
         run: |
           JAVA_DIR="android/app/src/main/java/com/md/mdreelcurrentaffair"
@@ -144,7 +164,23 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+
+          for attempt in 1 2 3; do
+            echo "Build attempt $attempt of 3"
+
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              echo "BUILD SUCCESSFUL"
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed. Waiting before retry..."
+              sleep 30
+            fi
+          done
+
+          echo "BUILD FAILED after 3 attempts"
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -152,4 +188,3 @@ jobs:
           name: MD-Reel-Current-Affair-v21-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
